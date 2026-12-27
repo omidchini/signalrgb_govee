@@ -308,7 +308,7 @@ export function DiscoveryService() {
 			return;
 		}
 		
-		const isValid = JSON.parse(value.response).msg.data.hasOwnProperty("ip");
+		const isValid = getScanData(value).ip !== undefined;
 		service.log(`forceDiscovery() isValid: ${isValid}`);
 		if(!isValid){
 			return;
@@ -383,7 +383,7 @@ export function DiscoveryService() {
 			return;
 		}
 		
-		const isValid = JSON.parse(value.response).msg.data.hasOwnProperty("ip");
+		const isValid = getScanData(value).ip !== undefined;
 		service.log(`Discovered() isValid: ${isValid}`);
 		if(!isValid){
 			return;
@@ -409,14 +409,22 @@ export function DiscoveryService() {
 	};
 }
 
+function getScanData(value){
+	const data = JSON.parse(value.response).msg.data;
+
+	// Our own scan request can echo back without an ip or device, so only fall back for real devices.
+	if(data.ip === undefined && data.device !== undefined){
+		data.ip = value.ip;
+	}
+
+	return data;
+}
+
 class GoveeController{
 	 constructor(value){
 		this.id = value?.id ?? "Unknown ID";
 
-		const packet = JSON.parse(value.response).msg;
-		const response = packet.data;
-		const type = packet.cmd;
-		//service.log(`Type: ${type}`);
+		const response = getScanData(value);
 
 		service.log(response);
 
@@ -473,7 +481,7 @@ class GoveeController{
 	updateWithValue(value){
 		this.id = value.id;
 
-		const response = JSON.parse(value.response).msg.data;
+		const response = getScanData(value);
 
 		this.ip = response?.ip ?? "Unknown IP";
 		this.device = response.device;
